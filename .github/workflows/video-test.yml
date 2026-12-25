@@ -1,0 +1,33 @@
+# Opens a public web page in the real Edge and Chrome of a Windows machine and converts made-up videos in it.
+# Runs on a push to this branch only. No secrets. Results: the job log, plus screenshots as an artifact.
+name: video-test
+on:
+  push:
+    branches: [test/video-big-files]
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: windows-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [msedge, chrome]
+        set: [quick, big]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install
+        shell: bash
+        run: |
+          choco install ffmpeg -y --no-progress | tail -2
+          cd video-test && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm i --no-audit --no-fund playwright
+      - name: Test
+        shell: bash
+        working-directory: video-test
+        run: node run.mjs ${{ matrix.browser }} ${{ matrix.set }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.browser }}-${{ matrix.set }}
+          path: video-test/shots
